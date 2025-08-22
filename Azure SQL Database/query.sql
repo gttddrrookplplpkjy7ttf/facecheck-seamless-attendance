@@ -72,11 +72,16 @@ CREATE TABLE Attendance (
     FOREIGN KEY (course_id) REFERENCES Courses(course_id)
 );
 
+SELECT * FROM Attendance
+
+-- อัปเดตค่าใน status_student ให้เป็น DEFAULT
+UPDATE Attendance
+SET status_student = DEFAULT;
+
 DELETE FROM Attendance
 WHERE student_id = 65012466;
 
 insert into Attendance(course_id , student_id , date_check, status_student) VALUES
-('CPE4510202' , 65012466, GETDATE(), 'Present'),
 ('CPE4510202', 65030464, GETDATE(), 'Late')
 
 insert into Attendance(course_id , student_id , date_check) VALUES
@@ -90,6 +95,23 @@ CREATE TABLE Unknown_Attendance (
     date_check DATE NOT NULL,                -- วันที่ตรวจพบ
     location NVARCHAR(20) NOT NULL           -- ตำแหน่งที่ตรวจพบ
 );
+
+-- ตารางเก็บ face_embedding หลายอันต่อ 1 student_id
+CREATE TABLE Student_FaceEmbeddings (
+    embedding_id INT IDENTITY(1,1) PRIMARY KEY, -- รหัสเฉพาะสำหรับ face_embedding
+    student_id INT NOT NULL,                   -- รหัสนักศึกษา
+    face_embedding VARBINARY(MAX) NOT NULL,    -- ข้อมูลใบหน้าสำหรับแสกน
+    FOREIGN KEY (student_id) REFERENCES Students(student_id) -- เชื่อมกับตาราง Students
+);
+
+-- ตัวอย่างการเพิ่ม face_embedding สำหรับ student_id = 65015916
+INSERT INTO Student_FaceEmbeddings (student_id, face_embedding)
+VALUES 
+(65015916, 0x1234567890ABCDEF), -- ตัวอย่างข้อมูล face_embedding
+(65015916, 0xABCDEF1234567890);
+
+DELETE FROM Student_FaceEmbeddings
+WHERE student_id = 65030464;
 
 ------------------------------------------------------
 SELECT 
@@ -122,11 +144,21 @@ SELECT * FROM Courses
 SELECT * FROM Enrollment
 SELECT * FROM Attendance
 SELECT * FROM Unknown_Attendance
+SELECT * FROM Student_FaceEmbeddings
 
-
-SELECT COUNT(face_embedding) 
+-- ตรวจสอบจำนวน face_embedding สำหรับ student_id ที่กำหนด
+SELECT COUNT(face_embedding) AS total_face_embeddings
 FROM Students
+WHERE student_id = 65015916 AND face_embedding IS NOT NULL;
+
+-- ตรวจสอบจำนวน face_embedding ใน Student_FaceEmbeddings
+SELECT COUNT(face_embedding) AS total_face_embeddings
+FROM Student_FaceEmbeddings
 WHERE student_id = 65015916;
+
+-- ตรวจสอบจำนวน face_embedding ใน Unknown_Attendance
+SELECT COUNT(face_embedding) AS total_face_embeddings
+FROM Unknown_Attendance;
 
 DELETE FROM Students;
 
@@ -136,9 +168,13 @@ DROP TABLE Attendance
 DROP TABLE Enrollment
 DROP TABLE Courses
 DROP TABLE Students
+DROP TABLE Student_FaceEmbeddings
+
+SELECT student_id, face_embedding FROM Student_FaceEmbeddings;
 
 -----------------------------------
--- CPE495 
+-- CPE451--
+----------------------------------- 
 
 CREATE TABLE UserApp (
     user_id INT PRIMARY KEY IDENTITY(1,1),
